@@ -1,0 +1,5 @@
+.pio/
+.vscode/
+# keep only the compressed images used for flashing
+*.bin
+!*.bin.gz
