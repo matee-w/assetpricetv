@@ -18,7 +18,8 @@ Open `http://<device-ip>/` (or `http://assetpricetv.local/`):
 - **Content**: choose which assets to display, and in what order.
 - **Settings**: text color (Color, Green, White), background (Dark, Light, Green),
   assets per screen (1 to 4), interval (seconds per screen), brightness, and night mode (start, end,
-  night brightness; 0 turns the screen off).
+  night brightness; 0 turns the screen off), timezone (GMT+7 by default, no automatic
+  daylight saving) and NTP server (`pool.ntp.org` by default).
 - **Network**: scan for and join another Wi-Fi network. If it doesn't connect within
   20 s, the device goes back to the previous one.
 - **Firmware update**: upload a `.bin` or `.bin.gz` (also at `/update`).
@@ -32,8 +33,8 @@ page is not encrypted.
 
 ## Files
 
-- `assetpricetv-2.2.1.bin.gz`: current firmware, for the Firmware update page.
-- `rollback/`: earlier versions (AssetPriceTv 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
+- `assetpricetv-2.3.0.bin.gz`: current firmware, for the Firmware update page.
+- `rollback/`: earlier versions (AssetPriceTv 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
 - To go back to the official GeekMagic firmware, download it from
   [GeekMagic's GitHub](https://github.com/GeekMagicClock/smalltv-ultra), unzip it, and
   upload the `.bin` on the Firmware update page.
@@ -49,4 +50,4 @@ gzip -9 -k -c .pio/build/smalltv_ultra/firmware.bin > assetpricetv.bin.gz
 ```
 
 Pins (from the ESPHome device page): SPI SCLK 14, MOSI 13, no CS (SPI mode 3),
-DC 0, RST 2, backlight 5 (active low). Time zone is set by `TZ_INFO` in `src/main.cpp`.
+DC 0, RST 2, backlight 5 (active low).

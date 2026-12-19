@@ -24,14 +24,18 @@
 #include <EEPROM.h>
 #include <TFT_eSPI.h>
 #include <time.h>
+#include <coredecls.h>  // settimeofday_cb
+#include <sntp.h>       // sntp_servermode_dhcp
 #include "web_index.h"  // generated from web/index.html by embed_web.py
 
 #define APP_NAME "AssetPriceTv"
-#define APP_VERSION "2.2.1"
+#define APP_VERSION "2.3.0"
 #define WEB_USER "admin"  // the web page fills this in; only /update asks for it
 #define HOSTNAME "assetpricetv"
 #define SETUP_AP APP_NAME "-Setup"
-#define TZ_INFO "ICT-7"              // Asia/Bangkok
+#define DEFAULT_TIMEZONE (7 * 60)    // minutes east of GMT
+#define DEFAULT_NTP "pool.ntp.org"
+#define BACKUP_NTP "time.google.com"  // only used along with the default server
 #define BACKLIGHT_PIN 5              // active low
 #define FETCH_INTERVAL_MS 60000UL
 #define RETRY_INTERVAL_MS 15000UL
@@ -133,7 +137,8 @@ uint16_t readable(uint16_t c, const Palette &p) {
 }
 
 // ---------- settings ----------
-#define SETTINGS_MAGIC 0xA8
+#define SETTINGS_MAGIC 0xA9
+#define SETTINGS_MAGIC_V4 0xA8  // AssetPriceTv 2.2: ends before timezone
 #define SETTINGS_MAGIC_V3 0xA7  // AssetPriceTv 2.1: one theme instead of three options
 #define SETTINGS_MAGIC_V2 0xA6  // AssetPriceTv 2.0: assets as a bit mask, no order
 #define SETTINGS_MAGIC_V1 0xA5  // PriceTV 1.0: magic byte, then brightness
@@ -150,6 +155,8 @@ struct Settings {
   uint8_t nightOn;
   uint8_t count;              // assets on display
   uint8_t order[MAX_ASSETS];  // their ASSETS positions, in display order
+  int16_t timezone;           // minutes east of GMT
+  char ntp[64];               // time server
 };
 struct SettingsV3 {
   uint8_t magic, theme, brightness, nightBrightness;
@@ -162,14 +169,25 @@ struct SettingsV2 {
   uint16_t interval, nightStart, nightEnd;
   uint8_t nightOn, reserved;
 };
-Settings cfg = {SETTINGS_MAGIC, TEXT_COLOR, BG_DARK, 2, 80, 15, 10, 22 * 60, 7 * 60, 0, 2, {0, 1}};
+Settings cfg = {SETTINGS_MAGIC, TEXT_COLOR, BG_DARK, 2, 80, 15, 10, 22 * 60, 7 * 60, 0, 2, {0, 1}, DEFAULT_TIMEZONE, DEFAULT_NTP};
 
+bool timezoneValid(long minutes) {
+  return minutes >= -12 * 60 && minutes <= 14 * 60 && minutes % 15 == 0;
+}
+// A host name or IPv4 address that fits in Settings::ntp.
+bool ntpValid(const char *s) {
+  size_t n = strnlen(s, sizeof(Settings::ntp));
+  if (!n || n == sizeof(Settings::ntp) || !isalnum(s[0]) || !isalnum(s[n - 1])) return false;
+  for (size_t i = 0; i < n; i++)
+    if (!isalnum(s[i]) && s[i] != '.' && s[i] != '-') return false;
+  return true;
+}
 bool settingsValid(const Settings &s) {
   if (s.magic != SETTINGS_MAGIC || !colorsValid(s.textColor, s.background) ||
       s.perPage < 1 || s.perPage > 4 || s.brightness < 5 ||
       s.brightness > 100 || s.nightBrightness > 100 || s.interval < 3 || s.interval > 3600 ||
       s.nightStart >= 1440 || s.nightEnd >= 1440 || s.nightOn > 1 || !s.count ||
-      s.count > ASSET_COUNT)
+      s.count > ASSET_COUNT || !timezoneValid(s.timezone) || !ntpValid(s.ntp))
     return false;
   uint32_t seen = 0;
   for (uint8_t n = 0; n < s.count; n++) {
@@ -185,11 +203,13 @@ void themeToOptions(uint8_t theme, Settings &s) {
   s.perPage = theme == 2 ? 4 : theme == 3 ? 1 : 2;
 }
 void loadSettings() {
-  EEPROM.begin(64);
+  EEPROM.begin(256);
   Settings s;
   EEPROM.get(0, s);
   uint8_t magic = s.magic;
-  if (magic == SETTINGS_MAGIC_V3) {
+  if (magic == SETTINGS_MAGIC_V4) {
+    s.magic = SETTINGS_MAGIC;  // same layout up to timezone
+  } else if (magic == SETTINGS_MAGIC_V3) {
     SettingsV3 old;
     EEPROM.get(0, old);
     s = {SETTINGS_MAGIC, 0, 0, 0, old.brightness, old.nightBrightness, old.interval,
@@ -206,6 +226,10 @@ void loadSettings() {
     themeToOptions(old.theme, s);
   } else if (magic == SETTINGS_MAGIC_V1) {
     cfg.brightness = constrain(EEPROM.read(1), 5, 100);
+  }
+  if (magic != SETTINGS_MAGIC) {
+    s.timezone = DEFAULT_TIMEZONE;
+    strcpy(s.ntp, DEFAULT_NTP);
   }
   if (settingsValid(s)) cfg = s;
 }
@@ -227,8 +251,30 @@ unsigned long wifiPendingAt = 0;
 String newSsid, newPass, wifiMessage;
 String webPassword;  // the name of the Wi-Fi network
 
-// ---------- backlight ----------
+// ---------- clock ----------
+bool clockSynced = false;  // since the time server was last set
+unsigned long clockSyncedAt = 0;
+
 bool clockValid() { return time(nullptr) > 1700000000; }
+
+String posixTimezone() {
+  // POSIX counts offsets west of GMT, so the sign is the other way round.
+  int m = abs(cfg.timezone);
+  char tz[24];
+  snprintf(tz, sizeof(tz), "<GMT>%c%d:%02d", cfg.timezone > 0 ? '-' : '+', m / 60, m % 60);
+  return tz;
+}
+// Call once Wi-Fi is up: started earlier, the clock never syncs.
+void startClock() {
+  clockSynced = false;
+  static char server[sizeof(cfg.ntp)];  // the time client keeps a pointer to it
+  sntp_stop();
+  for (uint8_t i = 0; i < 3; i++) sntp_setserver(i, nullptr);  // configTime keeps old ones
+  strcpy(server, cfg.ntp);
+  configTime(posixTimezone().c_str(), server, strcmp(server, DEFAULT_NTP) ? nullptr : BACKUP_NTP);
+}
+
+// ---------- backlight ----------
 
 bool isNight() {
   if (!cfg.nightOn || !clockValid() || cfg.nightStart == cfg.nightEnd) return false;
@@ -612,7 +658,8 @@ bool requireLogin() {
 bool argInt(const char *name, long lo, long hi, long &out) {
   const String &s = server.arg(name);
   if (!s.length() || s.length() > 6) return false;
-  for (char c : s) if (!isDigit(c)) return false;
+  for (size_t i = s[0] == '-' && s.length() > 1; i < s.length(); i++)
+    if (!isDigit(s[i])) return false;
   out = s.toInt();
   return out >= lo && out <= hi;
 }
@@ -662,6 +709,9 @@ void handleState() {
     s["nightEnd"] = cfg.nightEnd;
     s["nightBrightness"] = cfg.nightBrightness;
     s["isNight"] = isNight();
+    s["timezone"] = cfg.timezone;
+    s["ntp"] = cfg.ntp;
+    if (clockSynced) doc["clockAge"] = (millis() - clockSyncedAt) / 1000;  // seconds since sync
   }
 
   JsonArray order = doc["order"].to<JsonArray>();  // symbols, in display order
@@ -716,7 +766,10 @@ void handleContent() {
 
 void handleSettings() {
   if (!requestAllowed() || !requireLogin()) return;
-  long tc, bg, pp, iv, br, on, ns, ne, nb;
+  long tc, bg, pp, iv, br, on, ns, ne, nb, tz;
+  String ntp = server.arg("ntp");
+  ntp.trim();
+  if (!ntp.length()) ntp = DEFAULT_NTP;
   if (!argInt("textColor", 0, TEXT_COUNT - 1, tc)) return sendError("Unknown text color");
   if (!argInt("background", 0, BG_COUNT - 1, bg)) return sendError("Unknown background");
   if (!colorsValid(tc, bg)) return sendError("White text can't be read on a light background");
@@ -727,6 +780,8 @@ void handleSettings() {
       !argInt("nightEnd", 0, 1439, ne) || !argInt("nightBrightness", 0, 100, nb))
     return sendError("Check the night mode values");
   if (on && ns == ne) return sendError("Night mode start and end must differ");
+  if (!argInt("timezone", -720, 840, tz) || !timezoneValid(tz)) return sendError("Unknown timezone");
+  if (!ntpValid(ntp.c_str())) return sendError("Enter the NTP server as a name or IP address, like pool.ntp.org");
   if (cfg.perPage != pp) page = 0;
   cfg.textColor = tc;
   cfg.background = bg;
@@ -738,6 +793,14 @@ void handleSettings() {
   cfg.nightStart = ns;
   cfg.nightEnd = ne;
   cfg.nightBrightness = nb;
+  if (cfg.timezone != tz) {
+    cfg.timezone = tz;
+    setTZ(posixTimezone().c_str());  // no need to ask the time server again
+  }
+  if (ntp != cfg.ntp) {
+    strcpy(cfg.ntp, ntp.c_str());
+    startClock();
+  }
   applyBacklight();
   redrawNow = true;
   saveAndReply();
@@ -826,6 +889,7 @@ void setup() {
   drawMessage(APP_NAME, "Connecting to Wi-Fi...", "Version " APP_VERSION);
   applyBacklight();
 
+  sntp_servermode_dhcp(0);  // use only the server from Settings, not the router's
   WiFi.mode(WIFI_STA);
   WiFi.hostname(HOSTNAME);
   {
@@ -843,8 +907,12 @@ void setup() {
     }
   }
 
-  // Must come after Wi-Fi is up: started earlier, the clock never syncs.
-  configTime(TZ_INFO, "pool.ntp.org", "time.google.com");
+  settimeofday_cb([](bool fromNtp) {
+    if (!fromNtp) return;
+    clockSynced = true;
+    clockSyncedAt = millis();
+  });
+  startClock();
   MDNS.begin(HOSTNAME);
   webPassword = WiFi.SSID();
   ArduinoOTA.setHostname(HOSTNAME);

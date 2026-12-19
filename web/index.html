@@ -14,6 +14,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,san
 header{padding:20px 0 0}
 h1{font-size:22px;margin:0 0 12px}
 h2{font-size:18px;margin:0 0 12px}
+form h2{margin-top:24px}
 h3{font-size:15px;margin:20px 0 4px}
 nav{display:flex;border-bottom:1px solid var(--line)}
 nav a{flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.25;padding:12px 4px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}
@@ -117,6 +118,11 @@ footer{display:flex;align-items:center;justify-content:space-between;min-height:
 <div class="field"><label for="nightEnd">Until</label><input type="time" id="nightEnd" required></div></div>
 <div class="field"><label for="nightBrightness">Night brightness <span class="num" id="o-nightBrightness"></span></label><input type="range" id="nightBrightness" min="0" max="100"></div>
 </div>
+<h2>Time</h2>
+<div class="field"><label for="timezone">Timezone</label><select id="timezone"></select>
+<span class="muted">Daylight saving time isn't automatic. Change this when your clocks change.</span></div>
+<div class="field"><label for="ntp">NTP server</label><input type="text" id="ntp" maxlength="63" placeholder="pool.ntp.org" autocomplete="off" autocapitalize="none" spellcheck="false">
+<span class="muted">Sets the device's clock. Leave empty for pool.ntp.org.</span></div>
 <p class="muted" id="clock"></p>
 <button>Save</button>
 </form>
@@ -157,6 +163,10 @@ async function api(path,data){
 const isIndex=a=>a.kind==='index';
 function priceText(a){const v=a.price;if(v==null)return '--';const d=isIndex(a)?2:v>=1000?0:v>=1?2:4;return (isIndex(a)?'':'$')+v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
 const hhmm=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const gmt=m=>'GMT'+(m?(m<0?'-':'+')+(Math.abs(m)/60|0)+(m%60?':'+String(Math.abs(m)%60).padStart(2,'0'):''):'');
+const ZONES=[-12,-11,-10,-9.5,-9,-8,-7,-6,-5,-4,-3.5,-3,-2,-1,0,1,2,3,3.5,4,4.5,5,5.5,5.75,6,6.5,7,8,8.75,9,9.5,10,10.5,11,12,12.75,13,14];
+$('timezone').append(...ZONES.map(h=>{const o=el('option','',gmt(h*60));o.value=h*60;return o}));
+const ago=s=>s<60?'just now':s<3600?`${s/60|0} min ago`:`${s/3600|0} h ago`;
 const mins=s=>{const[a,b]=s.split(':');return a*60+ +b};
 let shown;
 function tab(){
@@ -184,7 +194,9 @@ function showLive(){
   const w=state.wifi;
   $('net-now').textContent=w.ssid?`Connected to ${w.ssid} (${w.rssi} dBm), address ${w.ip}`:'Not connected';
   $('net-msg').textContent=w.message;$('net-msg').hidden=!w.message;
-  $('clock').textContent=(state.time?`Device time ${state.time}.`:'The device clock is not set yet, so night mode is off.')+(state.settings.isNight?' Night mode is active now.':'');
+  const s=state.settings;
+  $('clock').textContent=(state.time?`Device time ${state.time} (${gmt(s.timezone)}).`:'The device clock is not set yet, so night mode is off.')
+    +(state.clockAge==null?` Waiting for a reply from ${s.ntp}.`:` Last set by NTP ${ago(state.clockAge)}.`)+(s.isNight?' Night mode is active now.':'');
   $('fw-now').textContent=`Installed version: ${state.version}`;
 }
 const asset=sym=>state.assets.find(a=>a.symbol===sym);
@@ -219,7 +231,7 @@ function showForms(){
     $('a-'+a.kind).append(l);
   });
   const s=state.settings;
-  for(const k of ['textColor','background','perScreen','interval','brightness','nightBrightness'])$(k).value=s[k];
+  for(const k of ['textColor','background','perScreen','interval','brightness','nightBrightness','timezone','ntp'])$(k).value=s[k];
   $('nightOn').checked=!!s.nightOn;$('nightStart').value=hhmm(s.nightStart);$('nightEnd').value=hhmm(s.nightEnd);
   showOrder();sync();
 }
@@ -257,8 +269,9 @@ $('logout').onclick=()=>{remember('');load().catch(e=>say(e.message))};
 onSubmit('f-content',async()=>{state=await api('content',{assets:order.join()});showLive();say('Saved')});
 onSubmit('f-settings',async()=>{
   state=await api('settings',{textColor:$('textColor').value,background:$('background').value,perScreen:$('perScreen').value,interval:$('interval').value,brightness:$('brightness').value,
-    nightOn:$('nightOn').checked?1:0,nightStart:mins($('nightStart').value),nightEnd:mins($('nightEnd').value),nightBrightness:$('nightBrightness').value});
-  showLive();say('Saved');
+    nightOn:$('nightOn').checked?1:0,nightStart:mins($('nightStart').value),nightEnd:mins($('nightEnd').value),nightBrightness:$('nightBrightness').value,timezone:$('timezone').value,ntp:$('ntp').value.trim()});
+  $('ntp').value=state.settings.ntp;showLive();say('Saved');
+  if(state.clockAge==null)setTimeout(()=>load().catch(()=>{}),4000);
 });
 onSubmit('f-wifi',async()=>{
   const ssid=$('ssid').value;
