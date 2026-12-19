@@ -56,7 +56,7 @@ footer{display:flex;align-items:center;justify-content:space-between;min-height:
 <header>
 <h1>AssetPriceTv</h1>
 <nav aria-label="Menu">
-<a href="#prices">Prices</a><a href="#network">Network</a><a href="#content">Content</a><a href="#settings">Settings</a><a href="#firmware">Firmware update</a>
+<a href="#prices">Prices</a><a href="#content">Content</a><a href="#settings">Settings</a><a href="#network">Network</a><a href="#firmware">Firmware update</a>
 </nav>
 </header>
 <main>
@@ -138,7 +138,7 @@ footer{display:flex;align-items:center;justify-content:space-between;min-height:
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const TABS=['prices','network','content','settings','firmware'];
+const TABS=['prices','content','settings','network','firmware'];
 let state=null,order=[],updating=false,msgTimer,pw=localStorage.getItem('pw')||'';
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function say(text,keep){clearTimeout(msgTimer);$('msg').textContent=text;$('msg').hidden=!text;if(text&&!keep)msgTimer=setTimeout(()=>$('msg').hidden=true,5000)}

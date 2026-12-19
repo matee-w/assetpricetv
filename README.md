@@ -15,12 +15,12 @@ Standalone crypto, metals and stock index display. Runs entirely on the device's
 
 Open `http://<device-ip>/` (or `http://assetpricetv.local/`):
 
-- **Network**: scan for and join another Wi-Fi network. If it doesn't connect within
-  20 s, the device goes back to the previous one.
 - **Content**: choose which assets to display, and in what order.
 - **Settings**: text color (Color, Green, White), background (Dark, Light, Green),
   assets per screen (1 to 4), interval (seconds per screen), brightness, and night mode (start, end,
   night brightness; 0 turns the screen off).
+- **Network**: scan for and join another Wi-Fi network. If it doesn't connect within
+  20 s, the device goes back to the previous one.
 - **Firmware update**: upload a `.bin` or `.bin.gz` (also at `/update`).
 
 Prices are visible to anyone on the network. Everything else needs the password, which
@@ -32,8 +32,8 @@ page is not encrypted.
 
 ## Files
 
-- `assetpricetv-2.2.0.bin.gz`: current firmware, for the Firmware update page.
-- `rollback/`: earlier versions (AssetPriceTv 2.1.0 and 2.0.2, PriceTV 1.0).
+- `assetpricetv-2.2.1.bin.gz`: current firmware, for the Firmware update page.
+- `rollback/`: earlier versions (AssetPriceTv 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
 - `rollback/FW-Smalltv-Ultra-V9.0.46.bin.gz`: official GeekMagic firmware.
 - `web/index.html`: the web page. `embed_web.py` compresses it into
   `src/web_index.h` on every build.

@@ -6,7 +6,7 @@
 // - Crypto prices: CoinGecko. Metals: gold-api.com spot prices; the 24h change
 //   for gold/silver comes from tokens that track them (PAXG, KAG). Indices:
 //   Yahoo Finance, with the change since the previous close.
-// - Web page at http://<ip>/ (web/index.html) with Network, Content, Settings
+// - Web page at http://<ip>/ (web/index.html) with Content, Settings, Network
 //   and Firmware update menus; firmware is uploaded to /update. Everything but
 //   the prices needs the password, which is the name of the Wi-Fi network and
 //   is shown on the screen at boot.
@@ -27,7 +27,7 @@
 #include "web_index.h"  // generated from web/index.html by embed_web.py
 
 #define APP_NAME "AssetPriceTv"
-#define APP_VERSION "2.2.0"
+#define APP_VERSION "2.2.1"
 #define WEB_USER "admin"  // the web page fills this in; only /update asks for it
 #define HOSTNAME "assetpricetv"
 #define SETUP_AP APP_NAME "-Setup"
