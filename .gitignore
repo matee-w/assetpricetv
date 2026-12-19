@@ -4,3 +4,4 @@
 *.bin
 !*.bin.gz
 src/web_index.h
+rollback/FW-*

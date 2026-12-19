@@ -34,7 +34,9 @@ page is not encrypted.
 
 - `assetpricetv-2.2.1.bin.gz`: current firmware, for the Firmware update page.
 - `rollback/`: earlier versions (AssetPriceTv 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
-- `rollback/FW-Smalltv-Ultra-V9.0.46.bin.gz`: official GeekMagic firmware.
+- To go back to the official GeekMagic firmware, download it from
+  [GeekMagic's GitHub](https://github.com/GeekMagicClock/smalltv-ultra), unzip it, and
+  upload the `.bin` on the Firmware update page.
 - `web/index.html`: the web page. `embed_web.py` compresses it into
   `src/web_index.h` on every build.
 
