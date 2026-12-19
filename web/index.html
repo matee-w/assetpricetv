@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AssetPriceTv</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--text:#171a21;--muted:#5d6473;--line:#d9dce3;--accent:#9a5b00;--on:#fff;--up:#087a43;--down:#c02330}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1016;--card:#181b24;--text:#eceef3;--muted:#9aa1b1;--line:#2d3240;--accent:#f7a32e;--on:#171a21;--up:#34c77b;--down:#ff6b6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+header{padding:20px 0 0}
+h1{font-size:22px;margin:0 0 12px}
+h2{font-size:18px;margin:0 0 12px}
+h3{font-size:15px;margin:20px 0 4px}
+nav{display:flex;border-bottom:1px solid var(--line)}
+nav a{flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.25;padding:12px 4px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--text);font-weight:600;border-color:var(--accent)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:18px 0}
+[hidden]{display:none!important}
+p{margin:0 0 12px}
+.muted{color:var(--muted);font-size:14px}
+label{display:block}
+.field{margin:0 0 16px}
+.field>label{font-weight:600;margin-bottom:4px}
+input[type=text],input[type=password],input[type=number],input[type=time],select{width:100%;min-height:44px;padding:8px 10px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--accent);flex:none}
+button{min-height:44px;padding:8px 20px;font:inherit;font-weight:600;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:var(--on);cursor:pointer}
+button.plain{background:none;color:var(--text);border-color:var(--line)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:12px}.row>*{flex:1;min-width:0}
+.check{display:flex;align-items:center;gap:12px;min-height:44px}
+.price{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.price:first-child{border:0}
+.price b,.num{font-variant-numeric:tabular-nums}
+.r{text-align:right}.up{color:var(--up)}.down{color:var(--down)}
+#net-list button{display:flex;justify-content:space-between;gap:12px;width:100%;margin:0 0 6px;font-weight:400;text-align:left;overflow-wrap:anywhere}
+#net-list{margin:12px 0 16px}
+ol{list-style:none;margin:0 0 8px;padding:0}
+ol li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+ol li:first-child{border:0}
+ol li>span{flex:1;min-width:0}
+ol button{width:44px;padding:0;font-size:18px}
+input[type=file]{width:100%;min-height:44px;font:inherit}
+progress{width:100%;height:12px;accent-color:var(--accent)}
+#msg{position:sticky;bottom:0;padding:12px 16px;margin:0 0 16px;border-radius:8px;background:var(--text);color:var(--bg)}
+footer{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:0 0 24px}a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>AssetPriceTv</h1>
+<nav aria-label="Menu">
+<a href="#prices">Prices</a><a href="#network">Network</a><a href="#content">Content</a><a href="#settings">Settings</a><a href="#firmware">Firmware update</a>
+</nav>
+</header>
+<main>
+<section id="prices"><div id="price-list"><p class="muted">Loading...</p></div></section>
+
+<section id="login" hidden>
+<h2>Log in</h2>
+<form id="f-login">
+<div class="field"><label for="pw">Password</label><input type="password" id="pw" required autocomplete="current-password">
+<label class="check muted"><input type="checkbox" id="pw-show">Show password</label></div>
+<button>Log in</button>
+</form>
+<p class="muted" style="margin:14px 0 0">The device's screen shows the password each time it starts. To see it again, unplug the device and plug it back in.</p>
+</section>
+
+<section id="network" hidden>
+<h2>Wi-Fi</h2>
+<p id="net-now"></p>
+<p id="net-msg" class="muted" hidden></p>
+<button class="plain" id="scan" type="button">Scan for networks</button>
+<div id="net-list"></div>
+<form id="f-wifi">
+<div class="field"><label for="ssid">Network name</label><input type="text" id="ssid" maxlength="32" required autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+<div class="field"><label for="pass">Password</label><input type="password" id="pass" maxlength="63" autocomplete="off">
+<label class="check muted"><input type="checkbox" id="show">Show password</label></div>
+<button>Connect</button>
+</form>
+<p class="muted" style="margin:14px 0 0">2.4 GHz networks only. If the new network doesn't connect, the device goes back to the current one. If it does, the device restarts and its screen shows the new address. The password for this page becomes the new network name.</p>
+</section>
+
+<section id="content" hidden>
+<h2>Assets to display</h2>
+<form id="f-content">
+<h3>Display order</h3>
+<ol id="order"></ol>
+<p class="muted" id="count"></p>
+<h3>Crypto</h3><div id="a-crypto"></div>
+<h3>Metals</h3><div id="a-metal"></div>
+<h3>Stock indices</h3><div id="a-index"></div>
+<button style="margin-top:12px">Save</button>
+</form>
+</section>
+
+<section id="settings" hidden>
+<h2>Display</h2>
+<form id="f-settings">
+<div class="row"><div class="field"><label for="textColor">Text color</label><select id="textColor"><option value="0">Color</option><option value="1">Green</option><option value="2">White</option></select></div>
+<div class="field"><label for="background">Background</label><select id="background"><option value="0">Dark</option><option value="1">Light</option><option value="2">Green</option></select></div></div>
+<p class="muted" id="pair" hidden></p>
+<div class="row"><div class="field"><label for="perScreen">Per screen</label><select id="perScreen"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+<div class="field"><label for="interval">Interval (seconds)</label><input type="number" id="interval" min="3" max="3600" required></div></div>
+<p class="muted">The screen moves on after each interval when your assets need more than one screen.</p>
+<div class="field"><label for="brightness">Brightness <span class="num" id="o-brightness"></span></label><input type="range" id="brightness" min="5" max="100"></div>
+<h2>Night mode</h2>
+<label class="check"><input type="checkbox" id="nightOn">Dim the screen at night</label>
+<div id="night">
+<div class="row"><div class="field"><label for="nightStart">From</label><input type="time" id="nightStart" required></div>
+<div class="field"><label for="nightEnd">Until</label><input type="time" id="nightEnd" required></div></div>
+<div class="field"><label for="nightBrightness">Night brightness <span class="num" id="o-nightBrightness"></span></label><input type="range" id="nightBrightness" min="0" max="100"></div>
+</div>
+<p class="muted" id="clock"></p>
+<button>Save</button>
+</form>
+</section>
+<section id="firmware" hidden>
+<h2>Firmware update</h2>
+<p id="fw-now"></p>
+<form id="f-fw">
+<div class="field"><label for="fw">Firmware file (.bin or .bin.gz)</label><input type="file" id="fw" accept=".bin,.gz" required></div>
+<progress id="fw-bar" max="100" value="0" aria-label="Upload progress" hidden></progress>
+<p id="fw-msg" role="status" hidden></p>
+<button>Update</button>
+</form>
+<p class="muted" style="margin:14px 0 0">Only use firmware made for the SmallTV-Ultra. Keep the device plugged in until it restarts.</p>
+</section>
+<div id="msg" role="status" hidden></div>
+</main>
+<footer class="muted"><span id="ver"></span> <button class="plain" id="logout" type="button" hidden>Log out</button></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const TABS=['prices','network','content','settings','firmware'];
+let state=null,order=[],updating=false,msgTimer,pw=localStorage.getItem('pw')||'';
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function say(text,keep){clearTimeout(msgTimer);$('msg').textContent=text;$('msg').hidden=!text;if(text&&!keep)msgTimer=setTimeout(()=>$('msg').hidden=true,5000)}
+const login=()=>'Basic '+btoa(String.fromCharCode(...new TextEncoder().encode('admin:'+pw)));
+async function api(path,data){
+  const o={headers:{'X-AssetPriceTv':'1'}};
+  if(pw)o.headers.Authorization=login();
+  if(data){o.method='POST';o.body=new URLSearchParams(data)}
+  let r;
+  try{r=await fetch('/api/'+path,o)}catch(e){throw Error("Can't reach the device")}
+  const j=await r.json().catch(()=>null);
+  if(r.status===401){if(state)state.auth=false;tab()}
+  if(!r.ok||!j)throw Error(j&&j.error||'The reply from the device was incomplete. Try again.');
+  return j;
+}
+const isIndex=a=>a.kind==='index';
+function priceText(a){const v=a.price;if(v==null)return '--';const d=isIndex(a)?2:v>=1000?0:v>=1?2:4;return (isIndex(a)?'':'$')+v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+const hhmm=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const mins=s=>{const[a,b]=s.split(':');return a*60+ +b};
+let shown;
+function tab(){
+  const want=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'prices';
+  const t=want==='prices'?want:!state?'':state.auth?want:'login';
+  [...TABS,'login'].forEach(id=>$(id).hidden=id!==t);
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+want?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('logout').hidden=!state||!state.auth;
+  if(t!==shown)scrollTo(0,0);
+  shown=t;
+}
+// Live values, safe to refresh while someone is editing a form.
+function showLive(){
+  const list=$('price-list');list.replaceChildren();
+  state.order.map(asset).forEach(a=>{
+    const row=el('div','price'),l=el('div'),r=el('div','r');
+    l.append(el('b','',a.name),el('div','muted',a.unit));
+    r.append(el('b','',priceText(a)));
+    if(a.chg!=null)r.append(el('div','num '+(a.chg>=0?'up':'down'),(a.chg>=0?'+':'')+a.chg.toFixed(2)+(isIndex(a)?'% 1D':'% 24h')));
+    row.append(l,r);list.append(row);
+  });
+  $('ver').textContent=`${state.name} ${state.version}`;
+  tab();
+  if(!state.auth)return;
+  const w=state.wifi;
+  $('net-now').textContent=w.ssid?`Connected to ${w.ssid} (${w.rssi} dBm), address ${w.ip}`:'Not connected';
+  $('net-msg').textContent=w.message;$('net-msg').hidden=!w.message;
+  $('clock').textContent=(state.time?`Device time ${state.time}.`:'The device clock is not set yet, so night mode is off.')+(state.settings.isNight?' Night mode is active now.':'');
+  $('fw-now').textContent=`Installed version: ${state.version}`;
+}
+const asset=sym=>state.assets.find(a=>a.symbol===sym);
+function showOrder(){
+  $('order').replaceChildren(...order.map((sym,i)=>{
+    const a=asset(sym),li=el('li'),name=el('span','',a.name+' ');
+    name.append(el('span','muted',sym));li.append(name);
+    for(const [d,arrow,word] of [[-1,'\u2191','up'],[1,'\u2193','down']]){
+      const b=el('button','plain',arrow);b.type='button';b.disabled=!order[i+d];
+      b.setAttribute('aria-label',`Move ${a.name} ${word}`);
+      b.onclick=()=>{
+        [order[i],order[i+d]]=[order[i+d],order[i]];showOrder();
+        const bs=$('order').children[i+d].querySelectorAll('button'),t=bs[d<0?0:1];
+        (t.disabled?bs[d<0?1:0]:t).focus();
+      };
+      li.append(b);
+    }
+    return li;
+  }));
+  const n=order.length;
+  $('count').textContent=n?`${n} selected. New ones are added at the end.`:'Choose at least one asset.';
+  $('f-content').querySelector('button:not([type=button])').disabled=!n;
+}
+function showForms(){
+  order=[...state.order];
+  for(const k of ['crypto','metal','index'])$('a-'+k).replaceChildren();
+  state.assets.forEach(a=>{
+    const l=el('label','check'),c=el('input');
+    c.type='checkbox';c.value=a.symbol;c.checked=order.includes(a.symbol);
+    c.onchange=()=>{order=order.filter(x=>x!==a.symbol);if(c.checked)order.push(a.symbol);showOrder()};
+    l.append(c,el('span','',a.name),el('span','muted',a.symbol));
+    $('a-'+a.kind).append(l);
+  });
+  const s=state.settings;
+  for(const k of ['textColor','background','perScreen','interval','brightness','nightBrightness'])$(k).value=s[k];
+  $('nightOn').checked=!!s.nightOn;$('nightStart').value=hhmm(s.nightStart);$('nightEnd').value=hhmm(s.nightEnd);
+  showOrder();sync();
+}
+function sync(){
+  // White text can't be read on a light background.
+  const light=$('background').value==='1',white=$('textColor').options[2];
+  if(light&&white.selected){$('textColor').value=0;}
+  white.disabled=light;$('pair').hidden=!light;
+  $('pair').textContent="White text isn't available on a light background.";
+  $('o-brightness').textContent=$('brightness').value+'%';
+  $('o-nightBrightness').textContent=$('nightBrightness').value==='0'?'Screen off':$('nightBrightness').value+'%';
+  $('night').hidden=!$('nightOn').checked;
+  $('night').querySelectorAll('input').forEach(i=>i.disabled=!$('nightOn').checked);
+}
+async function load(forms){
+  const had=state&&state.auth;
+  state=await api('state');showLive();
+  if(state.auth&&(forms||!had))showForms();
+}
+function remember(p){pw=p;p?localStorage.setItem('pw',p):localStorage.removeItem('pw')}
+function onSubmit(id,fn){
+  $(id).addEventListener('submit',async e=>{
+    e.preventDefault();const b=$(id).querySelector('button:not([type=button])');b.disabled=true;
+    try{await fn()}catch(err){say(err.message)}
+    b.disabled=false;sync();
+  });
+}
+onSubmit('f-login',async()=>{
+  remember($('pw').value);
+  await load(true);
+  if(!state.auth){remember('');throw Error('Wrong password')}
+  $('pw').value='';
+});
+$('logout').onclick=()=>{remember('');load().catch(e=>say(e.message))};
+onSubmit('f-content',async()=>{state=await api('content',{assets:order.join()});showLive();say('Saved')});
+onSubmit('f-settings',async()=>{
+  state=await api('settings',{textColor:$('textColor').value,background:$('background').value,perScreen:$('perScreen').value,interval:$('interval').value,brightness:$('brightness').value,
+    nightOn:$('nightOn').checked?1:0,nightStart:mins($('nightStart').value),nightEnd:mins($('nightEnd').value),nightBrightness:$('nightBrightness').value});
+  showLive();say('Saved');
+});
+onSubmit('f-wifi',async()=>{
+  const ssid=$('ssid').value;
+  await api('wifi',{ssid,pass:$('pass').value});
+  $('pass').value='';
+  say(`Connecting to ${ssid}...`,true);
+  const end=Date.now()+90000,old=pw;
+  while(Date.now()<end){
+    await new Promise(r=>setTimeout(r,3000));
+    // Once it has joined, the new network name is the password.
+    try{await load();if(!state.auth){pw=pw===old?ssid:old;continue}}catch(e){continue}
+    if(state.wifi.busy)continue;
+    const joined=state.wifi.ssid===ssid&&!state.wifi.message;
+    remember(joined?ssid:pw);
+    say(joined?`Connected to ${ssid}`:state.wifi.message);return;
+  }
+  remember(old);
+  say('The device is no longer at this address. Check its screen for the new one.',true);
+});
+function upload(file){
+  return new Promise((done,fail)=>{
+    const x=new XMLHttpRequest(),d=new FormData();d.append('firmware',file,file.name);
+    x.upload.onprogress=e=>{if(e.lengthComputable)$('fw-bar').value=e.loaded/e.total*100};
+    x.onload=()=>{
+      if(x.status===200&&/Update Success/.test(x.responseText))return done();
+      const t=new DOMParser().parseFromString(x.responseText,'text/html').body.textContent.trim();
+      fail(Error('The device rejected the file. '+(t||'Nothing was changed.')));
+    };
+    x.onerror=()=>fail(Error('The connection dropped during the upload. Reload this page to check the installed version.'));
+    x.open('POST','/update');x.setRequestHeader('Authorization',login());x.send(d);
+  });
+}
+$('f-fw').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const file=$('fw').files[0],b=$('f-fw').querySelector('button');
+  const note=t=>{$('fw-msg').textContent=t;$('fw-msg').hidden=!t};
+  b.disabled=$('fw').disabled=updating=true;note('');
+  try{
+    const h=new Uint8Array(await file.slice(0,2).arrayBuffer());
+    if(h[0]!==0xe9&&!(h[0]===0x1f&&h[1]===0x8b))throw Error('This is not a firmware file. Choose a .bin or .bin.gz file.');
+    if(file.size>state.updateSpace)throw Error('This file is too big for the device.');
+    $('fw-bar').value=0;$('fw-bar').hidden=false;note('Uploading...');
+    await upload(file);
+    note('Installing. The device is restarting...');
+    await new Promise(r=>setTimeout(r,8000));
+    const end=Date.now()+90000;let up=null;
+    while(!up&&Date.now()<end){
+      try{up=await api('state')}catch(e){await new Promise(r=>setTimeout(r,2000))}
+    }
+    note(up?`Update finished. Version ${up.version} is running. Reloading...`:'The update was installed, but this page could not reach the device again. Check its screen, then reload.');
+    $('f-fw').reset();
+    if(up)setTimeout(()=>location.reload(),2500);  // the new version has its own page
+  }catch(err){note(err.message)}
+  $('fw-bar').hidden=true;b.disabled=$('fw').disabled=updating=false;
+});
+$('scan').onclick=async()=>{
+  const b=$('scan'),list=$('net-list');b.disabled=true;b.textContent='Scanning...';
+  try{
+    const best={};
+    (await api('scan')).forEach(n=>{if(!best[n.ssid]||n.rssi>best[n.ssid].rssi)best[n.ssid]=n});
+    const nets=Object.values(best).sort((a,b)=>b.rssi-a.rssi);
+    list.replaceChildren(...nets.map(n=>{
+      const x=el('button','plain');x.type='button';
+      x.append(el('span','',n.ssid),el('span','muted',(n.open?'Open, ':'')+(n.rssi>-60?'strong':n.rssi>-75?'fair':'weak')));
+      x.onclick=()=>{$('ssid').value=n.ssid;$('pass').focus()};return x;
+    }));
+    if(!nets.length)list.append(el('p','muted','No networks found.'));
+  }catch(e){say(e.message)}
+  b.disabled=false;b.textContent='Scan for networks';
+};
+$('pw-show').onchange=()=>$('pw').type=$('pw-show').checked?'text':'password';
+$('show').onchange=()=>$('pass').type=$('show').checked?'text':'password';
+document.addEventListener('input',()=>state&&state.auth&&sync());
+addEventListener('hashchange',tab);tab();
+load(true).then(()=>{if(pw&&!state.auth)remember('')}).catch(e=>say(e.message,true));
+setInterval(()=>{if(!document.hidden&&!updating&&state&&!(state.wifi&&state.wifi.busy))load().catch(()=>{})},15000);
+</script>
+</body>
+</html>

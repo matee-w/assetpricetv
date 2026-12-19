@@ -1,26 +1,49 @@
-# PriceTV firmware for GeekMagic SmallTV-Ultra
+# AssetPriceTv firmware for GeekMagic SmallTV-Ultra
 
-Standalone Bitcoin + gold price display. Runs entirely on the device's ESP8266.
+Standalone crypto, metals and stock index display. Runs entirely on the device's ESP8266.
+(Version 1.0 was called PriceTV.)
 
-- BTC/USD and 24h change: CoinGecko. Gold: spot XAU/USD per oz from gold-api.com,
-  24h change from PAX Gold (CoinGecko). Refreshes every 60 s.
-- Wi-Fi: uses the network saved by the stock firmware. If that fails, the screen
-  says to join the `PriceTV-Setup` hotspot and open 192.168.4.1 to pick a network.
-- Web page `http://<device-ip>/` (or `http://pricetv.local/`): prices, brightness,
-  and `/update` for flashing firmware.
+- Crypto prices and 24h change: CoinGecko. Metals: spot prices from gold-api.com.
+  The 24h change for gold and silver comes from tokens that track them (PAXG, KAG);
+  platinum, palladium and copper show no 24h change. Prices refresh every 60 s.
+- Indices (NDX, DJI, SET): Yahoo Finance's unofficial chart service, which may be
+  delayed or change without notice. Their change (1D) is since the previous close.
+- Wi-Fi: uses the saved network. If that fails, the screen says to join the
+  `AssetPriceTv-Setup` hotspot and open 192.168.4.1 to pick a network.
+
+## Web page
+
+Open `http://<device-ip>/` (or `http://assetpricetv.local/`):
+
+- **Network**: scan for and join another Wi-Fi network. If it doesn't connect within
+  20 s, the device goes back to the previous one.
+- **Content**: choose which assets to display, and in what order.
+- **Settings**: text color (Color, Green, White), background (Dark, Light, Green),
+  assets per screen (1 to 4), interval (seconds per screen), brightness, and night mode (start, end,
+  night brightness; 0 turns the screen off).
+- **Firmware update**: upload a `.bin` or `.bin.gz` (also at `/update`).
+
+Prices are visible to anyone on the network. Everything else needs the password, which
+is the name (SSID) of the Wi-Fi network the device is on. The screen shows it for 8 s at
+every start. When `/update` is opened directly, the user name is `admin`.
+
+This only stops casual changes: the network name is public to anyone nearby, and the
+page is not encrypted.
 
 ## Files
 
-- `pricetv-1.0.bin.gz`: upload this on the stock firmware's `/update` page (Firmware).
-- `rollback/FW-Smalltv-Ultra-V9.0.46.bin.gz`: official GeekMagic firmware, upload it on
-  PriceTV's `/update` page to go back to stock.
+- `assetpricetv-2.2.0.bin.gz`: current firmware, for the Firmware update page.
+- `rollback/`: earlier versions (AssetPriceTv 2.1.0 and 2.0.2, PriceTV 1.0).
+- `rollback/FW-Smalltv-Ultra-V9.0.46.bin.gz`: official GeekMagic firmware.
+- `web/index.html`: the web page. `embed_web.py` compresses it into
+  `src/web_index.h` on every build.
 
 ## Build
 
 ```
 pip install platformio
 pio run            # output: .pio/build/smalltv_ultra/firmware.bin
-gzip -9 -k -c .pio/build/smalltv_ultra/firmware.bin > pricetv.bin.gz
+gzip -9 -k -c .pio/build/smalltv_ultra/firmware.bin > assetpricetv.bin.gz
 ```
 
 Pins (from the ESPHome device page): SPI SCLK 14, MOSI 13, no CS (SPI mode 3),

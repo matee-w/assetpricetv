@@ -3,3 +3,4 @@
 # keep only the compressed images used for flashing
 *.bin
 !*.bin.gz
+src/web_index.h
