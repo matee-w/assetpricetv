@@ -1,5 +1,5 @@
 // AssetPriceTv: standalone crypto, metals and stock index display for the GeekMagic
-// SmallTV-Ultra (ESP8266, ST7789 240x240).
+// SmallTV-Ultra and JUZIPi SD PRO (ESP8266, ST7789 240x240).
 //
 // - Reuses the saved Wi-Fi network; if that fails it opens an
 //   "AssetPriceTv-Setup" hotspot where you pick the network yourself.
@@ -29,9 +29,11 @@
 #include "web_index.h"  // generated from web/index.html by embed_web.py
 
 #define APP_NAME "AssetPriceTv"
-#define APP_VERSION "2.3.0"
+#define APP_VERSION "2.3.2"
 #define WEB_USER "admin"  // the web page fills this in; only /update asks for it
-#define HOSTNAME "assetpricetv"
+#ifndef HOSTNAME
+#define HOSTNAME "assetpricetv"  // platformio.ini sets another one for the SD PRO
+#endif
 #define SETUP_AP APP_NAME "-Setup"
 #define DEFAULT_TIMEZONE (7 * 60)    // minutes east of GMT
 #define DEFAULT_NTP "pool.ntp.org"
@@ -64,23 +66,23 @@ struct Asset {
   uint16_t color;
 };
 static const Asset ASSETS[] = {
-    {CRYPTO, "BTC", "Bitcoin", "BTC/USD", "bitcoin", nullptr, rgb(247, 147, 26)},
-    {METAL, "XAU", "Gold", "USD/oz", "pax-gold", "XAU", rgb(255, 200, 60)},
-    {CRYPTO, "ETH", "Ethereum", "ETH/USD", "ethereum", nullptr, rgb(120, 140, 245)},
-    {CRYPTO, "BNB", "BNB", "BNB/USD", "binancecoin", nullptr, rgb(240, 185, 11)},
-    {CRYPTO, "SOL", "Solana", "SOL/USD", "solana", nullptr, rgb(160, 100, 255)},
-    {CRYPTO, "XRP", "XRP", "XRP/USD", "ripple", nullptr, rgb(80, 170, 220)},
-    {CRYPTO, "ADA", "Cardano", "ADA/USD", "cardano", nullptr, rgb(60, 120, 230)},
-    {CRYPTO, "DOGE", "Dogecoin", "DOGE/USD", "dogecoin", nullptr, rgb(200, 165, 60)},
-    {CRYPTO, "TRX", "TRON", "TRX/USD", "tron", nullptr, rgb(235, 60, 60)},
-    {CRYPTO, "LINK", "Chainlink", "LINK/USD", "chainlink", nullptr, rgb(60, 110, 235)},
-    {METAL, "XAG", "Silver", "USD/oz", "kinesis-silver", "XAG", rgb(150, 160, 175)},
-    {METAL, "XPT", "Platinum", "USD/oz", nullptr, "XPT", rgb(120, 170, 190)},
-    {METAL, "XPD", "Palladium", "USD/oz", nullptr, "XPD", rgb(190, 140, 160)},
-    {METAL, "HG", "Copper", "USD/lb", nullptr, "HG", rgb(205, 115, 60)},
-    {INDEX, "NDX", "Nasdaq 100", "Index", nullptr, "%5ENDX", rgb(0, 170, 200)},
-    {INDEX, "DJI", "Dow Jones", "Index", nullptr, "%5EDJI", rgb(90, 150, 235)},
-    {INDEX, "SET", "SET Index", "Index", nullptr, "%5ESET.BK", rgb(235, 170, 70)},
+    {CRYPTO, "BTC", "Bitcoin", "BTC/USD", "bitcoin", nullptr, rgb(255, 140, 0)},
+    {METAL, "XAU", "Gold", "USD/oz", "pax-gold", "XAU", rgb(255, 205, 40)},
+    {CRYPTO, "ETH", "Ethereum", "ETH/USD", "ethereum", nullptr, rgb(135, 145, 255)},
+    {CRYPTO, "BNB", "BNB", "BNB/USD", "binancecoin", nullptr, rgb(255, 240, 140)},
+    {CRYPTO, "SOL", "Solana", "SOL/USD", "solana", nullptr, rgb(175, 85, 255)},
+    {CRYPTO, "XRP", "XRP", "XRP/USD", "ripple", nullptr, rgb(140, 210, 255)},
+    {CRYPTO, "ADA", "Cardano", "ADA/USD", "cardano", nullptr, rgb(40, 110, 255)},
+    {CRYPTO, "DOGE", "Dogecoin", "DOGE/USD", "dogecoin", nullptr, rgb(205, 165, 110)},
+    {CRYPTO, "TRX", "TRON", "TRX/USD", "tron", nullptr, rgb(255, 50, 110)},
+    {CRYPTO, "LINK", "Chainlink", "LINK/USD", "chainlink", nullptr, rgb(75, 165, 255)},
+    {METAL, "XAG", "Silver", "USD/oz", "kinesis-silver", "XAG", rgb(200, 205, 215)},
+    {METAL, "XPT", "Platinum", "USD/oz", nullptr, "XPT", rgb(130, 200, 185)},
+    {METAL, "XPD", "Palladium", "USD/oz", nullptr, "XPD", rgb(215, 145, 190)},
+    {METAL, "HG", "Copper", "USD/lb", nullptr, "HG", rgb(215, 105, 60)},
+    {INDEX, "NDX", "Nasdaq 100", "Index", nullptr, "%5ENDX", rgb(0, 205, 225)},
+    {INDEX, "DJI", "Dow Jones", "Index", nullptr, "%5EDJI", rgb(255, 110, 230)},
+    {INDEX, "SET", "SET Index", "Index", nullptr, "%5ESET.BK", rgb(190, 230, 50)},
 };
 constexpr uint8_t ASSET_COUNT = sizeof(ASSETS) / sizeof(ASSETS[0]);
 constexpr uint8_t MAX_ASSETS = 24;  // room in the saved settings
@@ -98,7 +100,7 @@ struct Palette {
   uint16_t label;  // 0 = use each asset's own colour
 };
 static const Palette BACKGROUNDS[BG_COUNT] = {
-    {rgb(10, 12, 18), rgb(240, 240, 245), rgb(140, 145, 160), rgb(45, 50, 62),
+    {rgb(0, 0, 0), rgb(240, 240, 245), rgb(140, 145, 160), rgb(45, 50, 62),
      rgb(40, 200, 110), rgb(235, 70, 70), 0},
     {rgb(245, 246, 248), rgb(20, 22, 30), rgb(95, 100, 115), rgb(205, 208, 216),
      rgb(0, 135, 70), rgb(205, 30, 40), 0},

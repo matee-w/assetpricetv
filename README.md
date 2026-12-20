@@ -1,4 +1,4 @@
-# AssetPriceTv firmware for GeekMagic SmallTV-Ultra
+# AssetPriceTv firmware for GeekMagic SmallTV-Ultra and JUZIPi SD PRO
 
 Standalone crypto, metals and stock index display. Runs entirely on the device's ESP8266.
 (Version 1.0 was called PriceTV.)
@@ -15,7 +15,8 @@ Standalone crypto, metals and stock index display. Runs entirely on the device's
 
 Open `http://<device-ip>/` (or `http://assetpricetv.local/`):
 
-- **Content**: choose which assets to display, and in what order.
+- **Content**: choose which assets to display, and in what order. Each asset has its own
+  color, used when the text color is Color.
 - **Settings**: text color (Color, Green, White), background (Dark, Light, Green),
   assets per screen (1 to 4), interval (seconds per screen), brightness, and night mode (start, end,
   night brightness; 0 turns the screen off), timezone (GMT+7 by default, no automatic
@@ -33,21 +34,35 @@ page is not encrypted.
 
 ## Files
 
-- `assetpricetv-2.3.0.bin.gz`: current firmware, for the Firmware update page.
-- `rollback/`: earlier versions (AssetPriceTv 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
+- `assetpricetv-2.3.2.bin.gz`: current firmware for the SmallTV-Ultra.
+- `assetpricetv-sdpro-2.3.2.bin.gz`: the same for the SD PRO ("Smart Weather Clock").
+  See below for the first install. Its address is `http://assetpricetv-sdpro.local/`.
+- `rollback/`: earlier versions (AssetPriceTv 2.3.1, 2.3.0, 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
 - To go back to the official GeekMagic firmware, download it from
   [GeekMagic's GitHub](https://github.com/GeekMagicClock/smalltv-ultra), unzip it, and
   upload the `.bin` on the Firmware update page.
 - `web/index.html`: the web page. `embed_web.py` compresses it into
   `src/web_index.h` on every build.
 
+## First install on an SD PRO
+
+This replaces the clock, weather and photo screens. Rename
+`assetpricetv-sdpro-2.3.2.bin.gz` to `SDP_AssetPriceTv.bin` (keep it compressed) and
+upload it under "Firmware Update (OTA)" on the device's own web page.
+
+**Never upload the uncompressed file there.** The original firmware ignores everything
+past 512 KB but still reports success, which can leave the device unable to start.
+
+The original firmware is on [the maker's GitHub](https://github.com/JUZIPi-tech/SD_PRO).
+
 ## Build
 
 ```
 pip install platformio
-pio run            # output: .pio/build/smalltv_ultra/firmware.bin
+pio run            # output: .pio/build/smalltv_ultra/ and .pio/build/sd_pro/
 gzip -9 -k -c .pio/build/smalltv_ultra/firmware.bin > assetpricetv.bin.gz
 ```
 
 Pins (from the ESPHome device page): SPI SCLK 14, MOSI 13, no CS (SPI mode 3),
-DC 0, RST 2, backlight 5 (active low).
+DC 0, RST 2, backlight 5 (active low). The SD PRO is the same except for CS 15
+(read from its original firmware, V1.1.8).
