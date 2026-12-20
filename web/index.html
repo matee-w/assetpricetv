@@ -192,7 +192,7 @@ function showLive(){
   tab();
   if(!state.auth)return;
   const w=state.wifi;
-  $('net-now').textContent=w.ssid?`Connected to ${w.ssid} (${w.rssi} dBm), address ${w.ip}`:'Not connected';
+  $('net-now').textContent=w.ssid?`Connected to ${w.ssid} (${w.rssi} dBm), address ${w.ip} or ${w.host}.local`:'Not connected';
   $('net-msg').textContent=w.message;$('net-msg').hidden=!w.message;
   const s=state.settings;
   $('clock').textContent=(state.time?`Device time ${state.time} (${gmt(s.timezone)}).`:'The device clock is not set yet, so night mode is off.')

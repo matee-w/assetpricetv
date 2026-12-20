@@ -13,7 +13,8 @@ Standalone crypto, metals and stock index display. Runs entirely on the device's
 
 ## Web page
 
-Open `http://<device-ip>/` (or `http://assetpricetv.local/`):
+Open `http://<device-ip>/` (or the device's own `assetpricetv-xxxxxx.local` address,
+which the Network menu shows):
 
 - **Content**: choose which assets to display, and in what order. Each asset has its own
   color, used when the text color is Color.
@@ -34,10 +35,9 @@ page is not encrypted.
 
 ## Files
 
-- `assetpricetv-2.3.2.bin.gz`: current firmware for the SmallTV-Ultra.
-- `assetpricetv-sdpro-2.3.2.bin.gz`: the same for the SD PRO ("Smart Weather Clock").
-  See below for the first install. Its address is `http://assetpricetv-sdpro.local/`.
-- `rollback/`: earlier versions (AssetPriceTv 2.3.1, 2.3.0, 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
+- `assetpricetv-2.4.0.bin.gz`: current firmware, the same file for the SmallTV-Ultra and
+  the SD PRO ("Smart Weather Clock"). See below for the first install on an SD PRO.
+- `rollback/`: earlier versions (AssetPriceTv 2.3.2, 2.3.1, 2.3.0, 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
 - To go back to the official GeekMagic firmware, download it from
   [GeekMagic's GitHub](https://github.com/GeekMagicClock/smalltv-ultra), unzip it, and
   upload the `.bin` on the Firmware update page.
@@ -47,7 +47,7 @@ page is not encrypted.
 ## First install on an SD PRO
 
 This replaces the clock, weather and photo screens. Rename
-`assetpricetv-sdpro-2.3.2.bin.gz` to `SDP_AssetPriceTv.bin` (keep it compressed) and
+`assetpricetv-2.4.0.bin.gz` to `SDP_AssetPriceTv.bin` (keep it compressed) and
 upload it under "Firmware Update (OTA)" on the device's own web page.
 
 **Never upload the uncompressed file there.** The original firmware ignores everything
@@ -59,10 +59,10 @@ The original firmware is on [the maker's GitHub](https://github.com/JUZIPi-tech/
 
 ```
 pip install platformio
-pio run            # output: .pio/build/smalltv_ultra/ and .pio/build/sd_pro/
-gzip -9 -k -c .pio/build/smalltv_ultra/firmware.bin > assetpricetv.bin.gz
+pio run            # output: .pio/build/assetpricetv/firmware.bin
+gzip -9 -k -c .pio/build/assetpricetv/firmware.bin > assetpricetv.bin.gz
 ```
 
-Pins (from the ESPHome device page): SPI SCLK 14, MOSI 13, no CS (SPI mode 3),
-DC 0, RST 2, backlight 5 (active low). The SD PRO is the same except for CS 15
-(read from its original firmware, V1.1.8).
+Pins (from the ESPHome device page): SPI SCLK 14, MOSI 13 (SPI mode 3),
+DC 0, RST 2, backlight 5 (active low). The SD PRO also has CS 15 (read from its original
+firmware, V1.1.8); the SmallTV-Ultra has no CS.

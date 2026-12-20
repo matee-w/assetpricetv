@@ -29,11 +29,8 @@
 #include "web_index.h"  // generated from web/index.html by embed_web.py
 
 #define APP_NAME "AssetPriceTv"
-#define APP_VERSION "2.3.2"
+#define APP_VERSION "2.4.0"
 #define WEB_USER "admin"  // the web page fills this in; only /update asks for it
-#ifndef HOSTNAME
-#define HOSTNAME "assetpricetv"  // platformio.ini sets another one for the SD PRO
-#endif
 #define SETUP_AP APP_NAME "-Setup"
 #define DEFAULT_TIMEZONE (7 * 60)    // minutes east of GMT
 #define DEFAULT_NTP "pool.ntp.org"
@@ -44,6 +41,7 @@
 #define WIFI_TRY_MS 20000UL
 
 TFT_eSPI tft;
+char hostName[24];  // "assetpricetv-" and the chip ID, so each device has its own
 ESP8266WebServer server(80);
 ESP8266HTTPUpdateServer updater;
 
@@ -697,6 +695,7 @@ void handleState() {
     net["ssid"] = WiFi.SSID();
     net["rssi"] = WiFi.RSSI();
     net["ip"] = WiFi.localIP().toString();
+    net["host"] = hostName;
     net["message"] = wifiMessage;
     net["busy"] = wifiPending;
 
@@ -893,7 +892,8 @@ void setup() {
 
   sntp_servermode_dhcp(0);  // use only the server from Settings, not the router's
   WiFi.mode(WIFI_STA);
-  WiFi.hostname(HOSTNAME);
+  snprintf(hostName, sizeof(hostName), "assetpricetv-%06x", ESP.getChipId());
+  WiFi.hostname(hostName);
   {
     WiFiManager wm;
     wm.setTitle(APP_NAME);
@@ -915,9 +915,9 @@ void setup() {
     clockSyncedAt = millis();
   });
   startClock();
-  MDNS.begin(HOSTNAME);
+  MDNS.begin(hostName);
   webPassword = WiFi.SSID();
-  ArduinoOTA.setHostname(HOSTNAME);
+  ArduinoOTA.setHostname(hostName);
   ArduinoOTA.setPassword(webPassword.c_str());
   ArduinoOTA.onStart([]() { drawMessage("Updating...", "Do not unplug", ""); });
   ArduinoOTA.begin();
