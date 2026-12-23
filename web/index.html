@@ -94,6 +94,8 @@ footer{display:flex;align-items:center;justify-content:space-between;min-height:
 <h3>Display order</h3>
 <ol id="order"></ol>
 <p class="muted" id="count"></p>
+<h3>Clock</h3>
+<div id="a-clock"></div>
 <h3>Crypto</h3><div id="a-crypto"></div>
 <h3>Metals</h3><div id="a-metal"></div>
 <h3>Stock indices</h3><div id="a-index"></div>
@@ -109,7 +111,7 @@ footer{display:flex;align-items:center;justify-content:space-between;min-height:
 <p class="muted" id="pair" hidden></p>
 <div class="row"><div class="field"><label for="perScreen">Per screen</label><select id="perScreen"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
 <div class="field"><label for="interval">Interval (seconds)</label><input type="number" id="interval" min="3" max="3600" required></div></div>
-<p class="muted">The screen moves on after each interval when your assets need more than one screen.</p>
+<p class="muted">The screen moves on after each interval when your assets need more than one screen. The clock always has a screen of its own.</p>
 <div class="field"><label for="brightness">Brightness <span class="num" id="o-brightness"></span></label><input type="range" id="brightness" min="5" max="100"></div>
 <h2>Night mode</h2>
 <label class="check"><input type="checkbox" id="nightOn">Dim the screen at night</label>
@@ -181,7 +183,7 @@ function tab(){
 // Live values, safe to refresh while someone is editing a form.
 function showLive(){
   const list=$('price-list');list.replaceChildren();
-  state.order.map(asset).forEach(a=>{
+  state.order.map(asset).filter(a=>a.kind!=='clock').forEach(a=>{
     const row=el('div','price'),l=el('div'),r=el('div','r');
     l.append(el('b','',a.name),el('div','muted',a.unit));
     r.append(el('b','',priceText(a)));
@@ -222,7 +224,7 @@ function showOrder(){
 }
 function showForms(){
   order=[...state.order];
-  for(const k of ['crypto','metal','index'])$('a-'+k).replaceChildren();
+  for(const k of ['clock','crypto','metal','index'])$('a-'+k).replaceChildren();
   state.assets.forEach(a=>{
     const l=el('label','check'),c=el('input');
     c.type='checkbox';c.value=a.symbol;c.checked=order.includes(a.symbol);

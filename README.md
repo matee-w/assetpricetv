@@ -8,6 +8,13 @@ Standalone crypto, metals and stock index display. Runs entirely on the device's
   platinum, palladium and copper show no 24h change. Prices refresh every 60 s.
 - Indices (NDX, DJI, SET): Yahoo Finance's unofficial chart service, which may be
   delayed or change without notice. Their change (1D) is since the previous close.
+- Clock screen ("Date, time and Bazi" under Content): time, date and the four
+  pillars (hour, day, month, year) for the device's timezone, colored by element
+  (wood green, fire red, earth ochre, metal silver, water blue). The year and month
+  change at the solar terms (year at Lichun), from a table for 2021-2099 made by
+  `tools/gen_bazi.py`; the day changes at 23:00 (start of the Zi hour). Clock time,
+  not true solar time. The clock always gets a screen of its own. Updating from 2.4
+  or earlier puts it first in the display order once; remove it under Content.
 - Wi-Fi: uses the saved network. If that fails, the screen says to join the
   `AssetPriceTv-Setup` hotspot and open 192.168.4.1 to pick a network.
 
@@ -35,9 +42,9 @@ page is not encrypted.
 
 ## Files
 
-- `assetpricetv-2.4.0.bin.gz`: current firmware, the same file for the SmallTV-Ultra and
+- `assetpricetv-2.5.0.bin.gz`: current firmware, the same file for the SmallTV-Ultra and
   the SD PRO ("Smart Weather Clock"). See below for the first install on an SD PRO.
-- `rollback/`: earlier versions (AssetPriceTv 2.3.2, 2.3.1, 2.3.0, 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
+- `rollback/`: earlier versions (AssetPriceTv 2.4.0, 2.3.2, 2.3.1, 2.3.0, 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
 - To go back to the official GeekMagic firmware, download it from
   [GeekMagic's GitHub](https://github.com/GeekMagicClock/smalltv-ultra), unzip it, and
   upload the `.bin` on the Firmware update page.
@@ -47,7 +54,7 @@ page is not encrypted.
 ## First install on an SD PRO
 
 This replaces the clock, weather and photo screens. Rename
-`assetpricetv-2.4.0.bin.gz` to `SDP_AssetPriceTv.bin` (keep it compressed) and
+`assetpricetv-2.5.0.bin.gz` to `SDP_AssetPriceTv.bin` (keep it compressed) and
 upload it under "Firmware Update (OTA)" on the device's own web page.
 
 **Never upload the uncompressed file there.** The original firmware ignores everything
