@@ -81,7 +81,10 @@ footer{display:flex;align-items:center;justify-content:space-between;min-height:
 <div id="net-list"></div>
 <form id="f-wifi">
 <div class="field"><label for="ssid">Network name</label><input type="text" id="ssid" maxlength="32" required autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-<div class="field"><label for="pass">Password</label><input type="password" id="pass" maxlength="63" autocomplete="off">
+<div class="field"><label for="security">Security</label><select id="security"><option value="personal">WPA/WPA2 Personal, or open</option><option value="peap">WPA2 Enterprise (PEAP)</option></select></div>
+<div class="field" id="f-user" hidden><label for="user">Username</label><input type="text" id="user" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">
+<span class="muted">Some networks need it as name@company.com or COMPANY\name. The device can't check the network's certificate, so use this only for a network you trust.</span></div>
+<div class="field"><label for="pass">Password</label><input type="password" id="pass" maxlength="64" autocomplete="off">
 <label class="check muted"><input type="checkbox" id="show">Show password</label></div>
 <button>Connect</button>
 </form>
@@ -194,7 +197,7 @@ function showLive(){
   tab();
   if(!state.auth)return;
   const w=state.wifi;
-  $('net-now').textContent=w.ssid?`Connected to ${w.ssid} (${w.rssi} dBm), address ${w.ip} or ${w.host}.local`:'Not connected';
+  $('net-now').textContent=w.ssid?`Connected to ${w.ssid}${w.username?` as ${w.username}`:''} (${w.rssi} dBm), address ${w.ip} or ${w.host}.local`:'Not connected';
   $('net-msg').textContent=w.message;$('net-msg').hidden=!w.message;
   const s=state.settings;
   $('clock').textContent=(state.time?`Device time ${state.time} (${gmt(s.timezone)}).`:'The device clock is not set yet, so night mode is off.')
@@ -277,10 +280,10 @@ onSubmit('f-settings',async()=>{
 });
 onSubmit('f-wifi',async()=>{
   const ssid=$('ssid').value;
-  await api('wifi',{ssid,pass:$('pass').value});
+  await api('wifi',{ssid,security:$('security').value,user:$('user').value,pass:$('pass').value});
   $('pass').value='';
   say(`Connecting to ${ssid}...`,true);
-  const end=Date.now()+90000,old=pw;
+  const end=Date.now()+100000,old=pw;
   while(Date.now()<end){
     await new Promise(r=>setTimeout(r,3000));
     // Once it has joined, the new network name is the password.
@@ -345,6 +348,8 @@ $('scan').onclick=async()=>{
   b.disabled=false;b.textContent='Scan for networks';
 };
 $('pw-show').onchange=()=>$('pw').type=$('pw-show').checked?'text':'password';
+function security(){const e=$('security').value==='peap';$('f-user').hidden=!e;$('user').required=$('pass').required=e}
+$('security').onchange=security;security();
 $('show').onchange=()=>$('pass').type=$('show').checked?'text':'password';
 document.addEventListener('input',()=>state&&state.auth&&sync());
 addEventListener('hashchange',tab);tab();

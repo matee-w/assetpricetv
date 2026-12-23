@@ -10,7 +10,7 @@ Standalone crypto, metals and stock index display. Runs entirely on the device's
   delayed or change without notice. Their change (1D) is since the previous close.
 - Clock screen ("Date, time and Bazi" under Content): time, date and the four
   pillars (hour, day, month, year) for the device's timezone, colored by element
-  (wood green, fire red, earth ochre, metal silver, water blue). The year and month
+  (wood green, fire red, earth yellow, metal white, water blue). The year and month
   change at the solar terms (year at Lichun), from a table for 2021-2099 made by
   `tools/gen_bazi.py`; the day changes at 23:00 (start of the Zi hour). Clock time,
   not true solar time. The clock always gets a screen of its own. Updating from 2.4
@@ -26,11 +26,17 @@ which the Network menu shows):
 - **Content**: choose which assets to display, and in what order. Each asset has its own
   color, used when the text color is Color.
 - **Settings**: text color (Color, Green, White), background (Dark, Light, Green),
-  assets per screen (1 to 4), interval (seconds per screen), brightness, and night mode (start, end,
+  assets per screen (1 to 4), interval (seconds per screen; once the clock is set, screens change on whole multiples of it, such as :00, :10 and :20 for 10 s, so devices change together), brightness, and night mode (start, end,
   night brightness; 0 turns the screen off), timezone (GMT+7 by default, no automatic
   daylight saving) and NTP server (`pool.ntp.org` by default).
 - **Network**: scan for and join another Wi-Fi network. If it doesn't connect within
   20 s, the device goes back to the previous one.
+  WPA2-Enterprise networks work with PEAP (MSCHAPv2) and a username and password.
+  Limits of the chip's Wi-Fi code: TLS 1.0 or 1.1 only, so a login server that insists
+  on TLS 1.2 refuses it. The network's certificate is not checked, so a fake access
+  point with the same name could capture the login. The login is stored unencrypted on
+  the device. At startup it is tried first (30 s), then the last ordinary network.
+  The setup hotspot has a username field for these networks too.
 - **Firmware update**: upload a `.bin` or `.bin.gz` (also at `/update`).
 
 Prices are visible to anyone on the network. Everything else needs the password, which
@@ -42,9 +48,9 @@ page is not encrypted.
 
 ## Files
 
-- `assetpricetv-2.5.0.bin.gz`: current firmware, the same file for the SmallTV-Ultra and
+- `assetpricetv-2.6.0.bin.gz`: current firmware, the same file for the SmallTV-Ultra and
   the SD PRO ("Smart Weather Clock"). See below for the first install on an SD PRO.
-- `rollback/`: earlier versions (AssetPriceTv 2.4.0, 2.3.2, 2.3.1, 2.3.0, 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
+- `rollback/`: earlier versions (AssetPriceTv 2.5.4, 2.5.3, 2.5.2, 2.5.1, 2.5.0, 2.4.0, 2.3.2, 2.3.1, 2.3.0, 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
 - To go back to the official GeekMagic firmware, download it from
   [GeekMagic's GitHub](https://github.com/GeekMagicClock/smalltv-ultra), unzip it, and
   upload the `.bin` on the Firmware update page.
@@ -54,7 +60,7 @@ page is not encrypted.
 ## First install on an SD PRO
 
 This replaces the clock, weather and photo screens. Rename
-`assetpricetv-2.5.0.bin.gz` to `SDP_AssetPriceTv.bin` (keep it compressed) and
+`assetpricetv-2.6.0.bin.gz` to `SDP_AssetPriceTv.bin` (keep it compressed) and
 upload it under "Firmware Update (OTA)" on the device's own web page.
 
 **Never upload the uncompressed file there.** The original firmware ignores everything
