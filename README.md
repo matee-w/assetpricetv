@@ -48,9 +48,9 @@ page is not encrypted.
 
 ## Files
 
-- `assetpricetv-2.6.0.bin.gz`: current firmware, the same file for the SmallTV-Ultra and
+- `assetpricetv-2.6.1.bin.gz`: current firmware, the same file for the SmallTV-Ultra and
   the SD PRO ("Smart Weather Clock"). See below for the first install on an SD PRO.
-- `rollback/`: earlier versions (AssetPriceTv 2.5.4, 2.5.3, 2.5.2, 2.5.1, 2.5.0, 2.4.0, 2.3.2, 2.3.1, 2.3.0, 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
+- `rollback/`: earlier versions (AssetPriceTv 2.6.0, 2.5.4, 2.5.3, 2.5.2, 2.5.1, 2.5.0, 2.4.0, 2.3.2, 2.3.1, 2.3.0, 2.2.1, 2.2.0, 2.1.0 and 2.0.2, PriceTV 1.0).
 - To go back to the official GeekMagic firmware, download it from
   [GeekMagic's GitHub](https://github.com/GeekMagicClock/smalltv-ultra), unzip it, and
   upload the `.bin` on the Firmware update page.
@@ -60,7 +60,7 @@ page is not encrypted.
 ## First install on an SD PRO
 
 This replaces the clock, weather and photo screens. Rename
-`assetpricetv-2.6.0.bin.gz` to `SDP_AssetPriceTv.bin` (keep it compressed) and
+`assetpricetv-2.6.1.bin.gz` to `SDP_AssetPriceTv.bin` (keep it compressed) and
 upload it under "Firmware Update (OTA)" on the device's own web page.
 
 **Never upload the uncompressed file there.** The original firmware ignores everything
