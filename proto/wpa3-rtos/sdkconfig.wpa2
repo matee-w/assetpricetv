@@ -1,0 +1,2 @@
+# Control build without WPA3, to see what WPA3 itself costs.
+CONFIG_ESP8266_WIFI_ENABLE_WPA3_SAE=n
