@@ -197,7 +197,7 @@ function showLive(){
   tab();
   if(!state.auth)return;
   const w=state.wifi;
-  $('net-now').textContent=w.ssid?`Connected to ${w.ssid}${w.username?` as ${w.username}`:''} (${w.rssi} dBm), address ${w.ip} or ${w.host}.local`:'Not connected';
+  $('net-now').textContent=w.ssid?`Connected to ${w.ssid}${w.username?` as ${w.username} (login over ${w.tls})`:''} (${w.rssi} dBm), address ${w.ip} or ${w.host}.local`:'Not connected';
   $('net-msg').textContent=w.message;$('net-msg').hidden=!w.message;
   const s=state.settings;
   $('clock').textContent=(state.time?`Device time ${state.time} (${gmt(s.timezone)}).`:'The device clock is not set yet, so night mode is off.')
@@ -283,7 +283,7 @@ onSubmit('f-wifi',async()=>{
   await api('wifi',{ssid,security:$('security').value,user:$('user').value,pass:$('pass').value});
   $('pass').value='';
   say(`Connecting to ${ssid}...`,true);
-  const end=Date.now()+100000,old=pw;
+  const end=Date.now()+140000,old=pw;
   while(Date.now()<end){
     await new Promise(r=>setTimeout(r,3000));
     // Once it has joined, the new network name is the password.

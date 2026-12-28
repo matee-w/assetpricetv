@@ -31,11 +31,14 @@ which the Network menu shows):
   daylight saving) and NTP server (`pool.ntp.org` by default).
 - **Network**: scan for and join another Wi-Fi network. If it doesn't connect within
   20 s, the device goes back to the previous one.
-  WPA2-Enterprise networks work with PEAP (MSCHAPv2) and a username and password.
-  Limits of the chip's Wi-Fi code: TLS 1.0 or 1.1 only, so a login server that insists
-  on TLS 1.2 refuses it. The network's certificate is not checked, so a fake access
-  point with the same name could capture the login. The login is stored unencrypted on
-  the device. At startup it is tried first (30 s), then the last ordinary network.
+  WPA2-Enterprise networks work with PEAP (MSCHAPv2) and a username and password, over
+  TLS 1.3 (`src/tls13.c`) or else TLS 1.0 or 1.1 (the chip's own code). A login server
+  that has only TLS 1.2 still refuses it. The network's certificate is not checked, with
+  any version, so a fake access point with the same name could capture the login. The
+  login is stored unencrypted on the device. At startup it is tried first (up to 20 s
+  with TLS 1.3, then 30 s with the older versions), then the last ordinary network. The
+  Network menu shows which TLS version was used. If the device restarts during a TLS 1.3
+  login, it uses only the older versions until it is unplugged.
   The setup hotspot has a username field for these networks too.
 - **Firmware update**: upload a `.bin` or `.bin.gz` (also at `/update`).
 
@@ -67,6 +70,10 @@ upload it under "Firmware Update (OTA)" on the device's own web page.
 past 512 KB but still reports success, which can leave the device unable to start.
 
 The original firmware is on [the maker's GitHub](https://github.com/JUZIPi-tech/SD_PRO).
+
+## Test
+
+`test/tls13/run.sh` checks the TLS 1.3 code on a computer against OpenSSL.
 
 ## Build
 
